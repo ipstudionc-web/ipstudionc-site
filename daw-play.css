@@ -7,7 +7,7 @@ body{background:#05060a}
 .desk-caption b{color:var(--gold)}
 
 /* ---------- app window chrome ---------- */
-.app-window{width:100%;max-width:1120px;background:linear-gradient(180deg,#14161f,#0a0b11);border:1px solid #343850;border-radius:14px;box-shadow:0 34px 70px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.6),0 0 44px rgba(47,123,255,.07);overflow:hidden;opacity:0;transform:scale(.1) translateY(46px);transform-origin:50% 42%}
+.app-window{width:100%;max-width:1120px;background:linear-gradient(180deg,#14161f,#0a0b11);border:1px solid #343850;border-radius:14px;box-shadow:0 34px 70px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.6),0 0 44px rgba(47,123,255,.07);overflow:hidden;opacity:0;transform:scale(.45);transform-origin:50% 50%}
 .app-window.revealed{opacity:1;transform:none;transition:opacity .55s ease,transform .95s cubic-bezier(.2,.85,.25,1)}
 .titlebar{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#23263a,#14151f);border-bottom:1px solid #343850;padding:9px 14px}
 .tb-dots{display:flex;gap:8px}
@@ -23,23 +23,34 @@ body{background:#05060a}
 .app-body{padding:16px}
 .play-status{color:var(--gold);font-size:13px;font-weight:600;min-height:18px;margin-bottom:10px}
 
-/* ---------- skull splash intro ---------- */
-#splash{position:fixed;inset:0;z-index:200;background:radial-gradient(60% 60% at 50% 44%,rgba(47,123,255,.10),transparent),radial-gradient(40% 40% at 50% 50%,rgba(232,50,62,.07),transparent),#05060a;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .6s ease}
+/* ---------- skull splash intro — the WEBSITE skull ----------
+   skull-hero.webp = the SAME red/blue jester skull as the homepage
+   (extracted from index.html). Mouth EMPTY — no Hub in it here.
+   Sequence: mouth CLOSED -> skull GROWS -> mouth OPENS BIG -> dive IN.
+   The art is one image used twice: .skull-top is clipped above the
+   teeth line, .skull-jaw is clipped below it and starts squashed
+   shut (scaleY .13 at the teeth line), then drops open. */
+#splash{position:fixed;inset:0;z-index:200;background:radial-gradient(60% 60% at 50% 44%,rgba(47,123,255,.10),transparent),radial-gradient(40% 40% at 50% 50%,rgba(232,50,62,.07),transparent),#05060a;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .6s ease,background .5s ease}
+#splash.dive{background:#000}
 #splash.gone{opacity:0;pointer-events:none}
-.skull-wrap{transform:scale(.22);opacity:0;transition:transform 1.15s cubic-bezier(.2,.8,.3,1),opacity .5s ease;filter:drop-shadow(0 0 26px rgba(232,50,62,.35)) drop-shadow(0 18px 34px rgba(0,0,0,.8))}
-#splash.grow .skull-wrap{transform:scale(1.12);opacity:1}
-#splash.exit .skull-wrap{transform:scale(2.6);opacity:0;transition:transform .65s ease-in,opacity .6s ease}
-.skull-wrap svg{width:min(44vmin,320px);height:auto;display:block}
-#jaw{transform-box:fill-box;transform-origin:50% 0%;transition:transform .85s cubic-bezier(.55,0,.3,1)}
-#splash.open #jaw{transform:translateY(15px) rotate(5deg)}
-#mouth-glow{opacity:0;transition:opacity .7s ease .15s}
-#splash.open #mouth-glow{opacity:.95}
+.skull-stage{position:relative;width:min(60vmin,440px);aspect-ratio:1408/1760;transform:scale(.16);transform-origin:50% 63%;opacity:0;transition:transform 1.5s cubic-bezier(.2,.8,.3,1),opacity .6s ease;filter:drop-shadow(-12px 0 26px rgba(255,30,30,.30)) drop-shadow(12px 0 26px rgba(40,90,255,.30))}
+#splash.grow .skull-stage{transform:scale(1);opacity:1}
+#splash.open .skull-stage{transform:scale(1.06);transition:transform 1s cubic-bezier(.3,1.2,.4,1),opacity .6s ease}
+#splash.dive .skull-stage{transform:scale(9);opacity:0;transition:transform .85s ease-in,opacity .45s ease .4s}
+.skull-stage img{width:100%;height:100%;display:block;object-fit:cover}
+.skull-top{position:absolute;inset:0;clip-path:inset(0 0 53.5% 0)}
+.skull-jaw{position:absolute;inset:0;clip-path:inset(46.5% 0 0 0);transform-origin:50% 46.5%;transform:scaleY(.13);transition:transform 1s cubic-bezier(.34,1.25,.44,1)}
+#splash.open .skull-jaw{transform:scaleY(1)}
+.mouth-glow{position:absolute;left:28%;top:48.5%;width:44%;height:34%;background:radial-gradient(50% 50% at 50% 50%,rgba(255,170,60,.85),rgba(255,80,30,.35) 55%,transparent 75%);mix-blend-mode:screen;opacity:0;transform:scale(.55);transition:opacity .8s ease .1s,transform 1s ease .1s;pointer-events:none}
+#splash.open .mouth-glow{opacity:.95;transform:scale(1)}
+#splash.dive .mouth-glow{opacity:0}
 .splash-word{margin-top:26px;font-family:Syne,Inter,sans-serif;font-weight:800;letter-spacing:.42em;font-size:clamp(15px,3.4vw,24px);color:var(--txt);opacity:0;transform:translateY(10px);transition:opacity .6s ease .3s,transform .6s ease .3s;text-align:center;padding-left:.42em}
 .splash-word span{color:var(--red)}
 #splash.grow .splash-word{opacity:1;transform:none}
 .splash-skip{margin-top:10px;color:var(--mut);font-size:12px;letter-spacing:.14em;opacity:0;transition:opacity .6s ease .8s}
 #splash.grow .splash-skip{opacity:.8}
-@media (prefers-reduced-motion:reduce){.skull-wrap,#jaw,.app-window{transition:none!important}}
+#splash.dive .splash-word,#splash.dive .splash-skip{opacity:0;transition:opacity .25s ease}
+@media (prefers-reduced-motion:reduce){.skull-stage,.skull-jaw,.mouth-glow,.app-window{transition:none!important}}
 
 /* transport */
 .play-transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;padding:12px;background:#0a0b10;border:1px solid var(--line);border-radius:12px}

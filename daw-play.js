@@ -49,7 +49,9 @@
   function setStatus(msg) { $("#play-status").textContent = msg; }
   function seeded(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
-  /* ---------------- splash intro ---------------- */
+  /* ---------------- splash intro ----------------
+     The WEBSITE skull (skull-hero.webp — same art as the homepage,
+     mouth EMPTY, no Hub). Mouth CLOSED -> GROWS -> OPENS BIG -> dive IN. */
   var splash = $("#splash"), appWin = $("#app-window"), introTimers = [];
   function clearIntroTimers() { introTimers.forEach(clearTimeout); introTimers = []; }
   function endIntro() {
@@ -61,16 +63,16 @@
   function runIntro() {
     clearIntroTimers();
     splash.style.display = "flex";
-    splash.classList.remove("gone", "grow", "open", "exit");
+    splash.classList.remove("gone", "grow", "open", "dive");
     appWin.classList.remove("revealed");
     void splash.offsetWidth; /* restart transitions */
-    introTimers.push(setTimeout(function () { splash.classList.add("grow"); }, 60));
-    introTimers.push(setTimeout(function () { splash.classList.add("open"); }, 1300));
-    introTimers.push(setTimeout(function () {
-      splash.classList.add("exit");
+    introTimers.push(setTimeout(function () { splash.classList.add("grow"); }, 60));   /* grows — mouth closed */
+    introTimers.push(setTimeout(function () { splash.classList.add("open"); }, 1750)); /* mouth opens BIG, empty */
+    introTimers.push(setTimeout(function () {                                          /* dive into the mouth */
+      splash.classList.add("dive");
       appWin.classList.add("revealed");
-    }, 2250));
-    introTimers.push(setTimeout(endIntro, 3000));
+    }, 3050));
+    introTimers.push(setTimeout(endIntro, 3950));
   }
   splash.addEventListener("click", endIntro);
   $("#btn-replay").addEventListener("click", runIntro);

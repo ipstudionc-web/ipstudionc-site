@@ -4,32 +4,16 @@
 <meta name="description" content="Play with the IP Studio DAW concept: flip between the edit window, the console and the patchbay, ride the faders, and patch IP plugins in with loose cables. Interactive concept demo — the sound engine comes with the desktop build."><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/daw-play.css"></head><body>
 
 <div id="splash" role="button" aria-label="Skip intro" title="Click to skip">
-  <div class="skull-wrap" aria-hidden="true">
-    <svg viewBox="0 0 200 216" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="mouthglow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#ffd97a"/><stop offset="55%" stop-color="#ff9a3c"/><stop offset="100%" stop-color="#ff5a2a" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="bone" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f4efe2"/><stop offset="70%" stop-color="#ddd6c4"/><stop offset="100%" stop-color="#b9b09a"/>
-        </linearGradient>
-      </defs>
-      <ellipse id="mouth-glow" cx="100" cy="152" rx="46" ry="20" fill="url(#mouthglow)"/>
-      <path d="M100 6c-40 0-66 29-66 68 0 25 11 42 26 52v22c0 5 4 9 9 9h62c5 0 9-4 9-9v-22c15-10 26-27 26-52 0-39-26-68-66-68z" fill="url(#bone)" stroke="#8f8772" stroke-width="2"/>
-      <ellipse cx="71" cy="80" rx="16" ry="19" fill="#0a0a10"/>
-      <ellipse cx="129" cy="80" rx="16" ry="19" fill="#0a0a10"/>
-      <circle cx="71" cy="84" r="5" fill="#e8323e"/>
-      <circle cx="129" cy="84" r="5" fill="#2f7bff"/>
-      <path d="M100 102l-9 18h18z" fill="#0a0a10"/>
-      <g stroke="#8f8772" stroke-width="2"><path d="M78 140v14M92 142v14M108 142v14M122 140v14"/></g>
-      <g id="jaw">
-        <path d="M62 156h76v20c0 12-9 20-21 20H83c-12 0-21-8-21-20z" fill="url(#bone)" stroke="#8f8772" stroke-width="2"/>
-        <g stroke="#8f8772" stroke-width="2"><path d="M76 158v13M90 158v14M104 158v14M118 158v13"/></g>
-      </g>
-    </svg>
+  <!-- The WEBSITE skull (skull-hero.webp — same art as the homepage), mouth EMPTY: no Hub.
+       Mouth CLOSED -> GROWS -> OPENS BIG -> dive straight IN to the DAW. -->
+  <div class="skull-stage" aria-hidden="true">
+    <div class="skull-top"><img src="/skull-hero.webp" alt=""></div>
+    <div class="skull-jaw"><img src="/skull-hero.webp" alt=""></div>
+    <div class="mouth-glow"></div>
   </div>
   <div class="splash-word">IP STUDIO <span>DAW</span></div>
   <div class="splash-skip">CLICK TO SKIP</div>
+</div>
 </div>
 
 <div class="desktop">
