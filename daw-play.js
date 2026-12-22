@@ -274,7 +274,7 @@
   /* ---------------- PATCHBAY screen ---------------- */
   var patches = {}; TRACKS.forEach(function (t) { patches[t.id] = []; });
   var cables = []; /* {tId, uId, color, phase, born, path} */
-  var sel = null;   /* {kind:'track'|'unit', id} */
+  /* (patching is grab-and-drag now — see jackGrabStart below) */
   var patchArea = $("#patch-area"), svg = $("#cable-svg");
   var trackJacks = $("#track-jacks"), rack = $("#rack");
   var jackEls = {}; /* kind:id -> button */
@@ -284,18 +284,18 @@
     var info = el("div"); info.style.flex = "1";
     var nm = el("div", "tj-name", t.name); nm.style.color = t.color;
     info.appendChild(nm); info.appendChild(el("div", "tj-sub", "TRACK OUT"));
-    var jack = el("button", "jack"); jack.type = "button"; jack.title = t.name + " out";
-    jack.setAttribute("aria-label", "Patch from " + t.name);
-    jack.addEventListener("click", function () { jackClicked("track", t.id); });
+    var jack = el("button", "jack"); jack.type = "button"; jack.title = t.name + " out — grab and drag";
+    jack.setAttribute("aria-label", "Grab a cable from " + t.name + " and drag it to a rack unit");
+    jack.addEventListener("pointerdown", function (ev) { jackGrabStart(ev, "track", t.id); });
     jackEls["track:" + t.id] = jack;
     row.appendChild(info); row.appendChild(jack);
     trackJacks.appendChild(row);
   });
   UNITS.forEach(function (u) {
     var unit = el("div", "unit"); unit.id = "unit-" + u.id;
-    var jack = el("button", "jack"); jack.type = "button"; jack.title = u.id + " in";
-    jack.setAttribute("aria-label", "Patch into " + u.id);
-    jack.addEventListener("click", function () { jackClicked("unit", u.id); });
+    var jack = el("button", "jack"); jack.type = "button"; jack.title = u.id + " in — grab and drag";
+    jack.setAttribute("aria-label", "Grab a cable from " + u.id + " and drag it to a track");
+    jack.addEventListener("pointerdown", function (ev) { jackGrabStart(ev, "unit", u.id); });
     jackEls["unit:" + u.id] = jack;
     var info = el("div", "u-info");
     info.appendChild(el("div", "u-name", u.id));
@@ -310,19 +310,61 @@
     var ar = patchArea.getBoundingClientRect(), br = b.getBoundingClientRect();
     return { x: br.left - ar.left + br.width / 2, y: br.top - ar.top + br.height / 2 };
   }
-  function cablePath(c, now) {
-    var a = jackCenter("track", c.tId), b = jackCenter("unit", c.uId);
-    if (!a || !b) return "";
+  /* Cable geometry + PLUGS. Every cable end wears a plug graphic that
+     points INTO its jack; for the first ~300ms after the cable is born
+     the plug slides in from outside the jack and settles with a little
+     overshoot bounce — you SEE the jack go into the hole. bornMap keeps
+     each cable's birth time across rebuilds so only NEW cables animate. */
+  var bornMap = {}; /* "tId|uId" -> performance.now() when plugged in */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function cablePoints(a, b, phase, born, now) {
     var dist = Math.hypot(b.x - a.x, b.y - a.y);
-    var age = now - c.born;
+    var age = now - born;
     var swayAmp = 1.4 + 15 * Math.exp(-age / 500);
-    var sx = Math.sin(now / 340 + c.phase) * swayAmp;
-    var sy = Math.cos(now / 420 + c.phase) * swayAmp * 0.35;
+    var sx = Math.sin(now / 340 + phase) * swayAmp;
+    var sy = Math.cos(now / 420 + phase) * swayAmp * 0.35;
     var droop = 36 + dist * 0.24 + sy;
-    return "M " + a.x + " " + a.y +
-           " C " + (a.x + sx) + " " + (a.y + droop) + ", " +
-                    (b.x + sx) + " " + (b.y + droop) + ", " +
-                    b.x + " " + b.y;
+    return { a: a, b: b,
+             c1: { x: a.x + sx, y: a.y + droop },
+             c2: { x: b.x + sx, y: b.y + droop } };
+  }
+  function pathFromPoints(p) {
+    return "M " + p.a.x + " " + p.a.y +
+           " C " + p.c1.x + " " + p.c1.y + ", " + p.c2.x + " " + p.c2.y + ", " +
+                    p.b.x + " " + p.b.y;
+  }
+  function easeOutBack(t) { var c = 1.70158; t = Math.min(1, Math.max(0, t)); var u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; }
+  function makePlug(color) {
+    var g = document.createElementNS(SVGNS, "g");
+    g.setAttribute("class", "plug");
+    var body = document.createElementNS(SVGNS, "rect");
+    body.setAttribute("x", "-27"); body.setAttribute("y", "-7"); body.setAttribute("width", "23"); body.setAttribute("height", "14");
+    body.setAttribute("rx", "5"); body.setAttribute("fill", "#14151f"); body.setAttribute("stroke", color); body.setAttribute("stroke-width", "2.5");
+    var band = document.createElementNS(SVGNS, "rect");
+    band.setAttribute("x", "-8"); band.setAttribute("y", "-4.5"); band.setAttribute("width", "5"); band.setAttribute("height", "9");
+    band.setAttribute("rx", "2"); band.setAttribute("fill", "#9aa0b8");
+    var tip = document.createElementNS(SVGNS, "rect");
+    tip.setAttribute("x", "-3"); tip.setAttribute("y", "-2.2"); tip.setAttribute("width", "7"); tip.setAttribute("height", "4.4");
+    tip.setAttribute("rx", "2"); tip.setAttribute("fill", "#dfe3f2");
+    var dot = document.createElementNS(SVGNS, "circle");
+    dot.setAttribute("cx", "-19"); dot.setAttribute("cy", "0"); dot.setAttribute("r", "2.6"); dot.setAttribute("fill", color);
+    g.appendChild(body); g.appendChild(band); g.appendChild(tip); g.appendChild(dot);
+    return g;
+  }
+  /* awayDir = direction the cable LEAVES the jack; the plug faces the
+     other way (tip into the hole) and its body trails along the cable. */
+  function placePlug(g, pt, awayDir, born, now) {
+    var ang = Math.atan2(-awayDir.y, -awayDir.x) * 180 / Math.PI;
+    var off = (1 - easeOutBack((now - born) / 300)) * 18;
+    g.setAttribute("transform", "translate(" + pt.x + " " + pt.y + ") rotate(" + ang + ") translate(" + (-off) + " 0)");
+  }
+  function updateCableVisual(c, now) {
+    var a = jackCenter("track", c.tId), b = jackCenter("unit", c.uId);
+    if (!a || !b) return;
+    var pts = cablePoints(a, b, c.phase, c.born, now);
+    c.path.setAttribute("d", pathFromPoints(pts));
+    placePlug(c.plugA, a, { x: pts.c1.x - a.x, y: pts.c1.y - a.y }, c.born, now);
+    placePlug(c.plugB, b, { x: pts.c2.x - b.x, y: pts.c2.y - b.y }, c.born, now);
   }
   function buildCables() {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -333,21 +375,25 @@
     cables = [];
     TRACKS.forEach(function (t) {
       patches[t.id].forEach(function (uId) {
-        var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        var p = document.createElementNS(SVGNS, "path");
         var color = CABLE_COLORS[idx % CABLE_COLORS.length]; idx++;
         p.setAttribute("stroke", color); p.setAttribute("stroke-width", "5");
         p.setAttribute("fill", "none"); p.setAttribute("stroke-linecap", "round");
         p.setAttribute("opacity", "0.92");
         p.style.filter = "drop-shadow(0 3px 3px rgba(0,0,0,.55))";
         svg.appendChild(p);
-        cables.push({ tId: t.id, uId: uId, phase: idx * 1.7, born: now, path: p });
+        var key = t.id + "|" + uId;
+        if (!bornMap[key]) bornMap[key] = now;
+        var plugA = makePlug(color), plugB = makePlug(color);
+        svg.appendChild(plugA); svg.appendChild(plugB);
+        cables.push({ tId: t.id, uId: uId, phase: idx * 1.7, born: bornMap[key], path: p, plugA: plugA, plugB: plugB });
       });
     });
-    cables.forEach(function (c) { c.path.setAttribute("d", cablePath(c, now)); });
+    cables.forEach(function (c) { updateCableVisual(c, now); });
+    if (drag) { svg.appendChild(drag.path); svg.appendChild(drag.plug); drawDrag(now); }
   }
   function refreshJackStates() {
-    Object.keys(jackEls).forEach(function (k) { jackEls[k].classList.remove("selected", "has-cable"); });
-    if (sel) jackEls[sel.kind + ":" + sel.id].classList.add("selected");
+    Object.keys(jackEls).forEach(function (k) { jackEls[k].classList.remove("has-cable"); });
     TRACKS.forEach(function (t) { if (patches[t.id].length) jackEls["track:" + t.id].classList.add("has-cable"); });
     UNITS.forEach(function (u) {
       var used = TRACKS.some(function (t) { return patches[t.id].indexOf(u.id) >= 0; });
@@ -388,28 +434,170 @@
   function patch(tId, uId) {
     if (patches[tId].indexOf(uId) >= 0) { unpatch(tId, uId); return; }
     patches[tId].push(uId);
+    bornMap[tId + "|" + uId] = performance.now();
     statusTouched = true;
     setStatus(uId + " patched into " + trackById(tId).name + ". That's in the chain now — hear it on the console screen.");
     renderSync();
   }
   function unpatch(tId, uId) {
     patches[tId] = patches[tId].filter(function (x) { return x !== uId; });
+    delete bornMap[tId + "|" + uId];
     setStatus(uId + " pulled out of " + trackById(tId).name + ".");
     renderSync();
   }
-  function jackClicked(kind, id) {
+
+  /* ------- GRAB-AND-DRAG patching, Reason-style (Isiah, 2026-12-21) -------
+     NOT click-a-pad-then-click. Pointer DOWN on a jack GRABS the cable
+     end: if a cable is already plugged in there, you grab THAT cable
+     and pull its end out; if not, you pick up a loose cable. The plug
+     follows your pointer on a spring — it lags, swings and dangles —
+     the cable sagging from the fixed end. Drag over a jack of the other
+     kind and it lights up; LET GO and the plug visibly slides INTO the
+     hole and settles (see placePlug). Let go in empty space holding an
+     old cable and it's unpatched. Mouse + touch via Pointer Events. */
+  var drag = null;
+  function areaPos(ev) {
+    var r = patchArea.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+  function nearestJack(kind, pos, maxD) {
+    var best = null, bd = maxD;
+    (kind === "track" ? TRACKS : UNITS).forEach(function (it) {
+      var c = jackCenter(kind, it.id); if (!c) return;
+      var d = Math.hypot(c.x - pos.x, c.y - pos.y);
+      if (d < bd) { bd = d; best = it.id; }
+    });
+    return best;
+  }
+  function setDropHover() {
+    Object.keys(jackEls).forEach(function (k) { jackEls[k].classList.remove("drop-hover"); });
+    if (drag && drag.target) jackEls[drag.dropKind + ":" + drag.target].classList.add("drop-hover");
+  }
+  function drawDrag(now) {
+    if (!drag) return;
+    var a = drag.fixedId ? jackCenter(drag.fixedKind, drag.fixedId) : null;
+    if (!a) a = { x: drag.x, y: drag.y };
+    var p = { x: drag.x, y: drag.y };
+    var dist = Math.hypot(p.x - a.x, p.y - a.y);
+    var droop = 30 + dist * 0.22;
+    var swing = Math.max(-34, Math.min(34, drag.vx * 1.1));
+    var pts = { a: a, b: p,
+                c1: { x: a.x + swing * 0.25, y: a.y + droop },
+                c2: { x: p.x - swing * 0.45, y: p.y + droop * 0.42 + 16 } };
+    drag.path.setAttribute("d", pathFromPoints(pts));
+    var ang = Math.atan2(p.y - pts.c2.y, p.x - pts.c2.x) * 180 / Math.PI;
+    drag.plug.setAttribute("transform", "translate(" + p.x + " " + p.y + ") rotate(" + ang + ")");
+  }
+  function jackGrabStart(ev, kind, id) {
+    if (ev.button != null && ev.button > 0) return;
+    if (drag) return;
+    ev.preventDefault();
     statusTouched = true;
-    if (!sel) { sel = { kind: kind, id: id }; refreshJackStates(); setStatus(kind === "track" ? trackById(id).name + " selected — now click the rack unit you want to patch in." : id + " selected — now click the track you want it on."); return; }
-    if (sel.kind === kind && sel.id === id) { sel = null; refreshJackStates(); setStatus("Selection cleared."); return; }
-    if (sel.kind === kind) { sel = { kind: kind, id: id }; refreshJackStates(); return; }
-    var tId = kind === "track" ? id : sel.id;
-    var uId = kind === "unit" ? id : sel.id;
-    sel = null;
-    patch(tId, uId);
+    var pos = areaPos(ev);
+    var d = { origKind: kind, origId: id, wasPatched: false, tId: null, uId: null,
+              fixedKind: null, fixedId: null, dropKind: null,
+              x: pos.x, y: pos.y, tx: pos.x, ty: pos.y, vx: 0, vy: 0, target: null };
+    if (kind === "track") {
+      d.tId = id;
+      var chain = patches[id];
+      if (chain.length) { /* grab the newest cable on this track and pull its track-end out */
+        d.uId = chain[chain.length - 1]; d.wasPatched = true;
+        d.fixedKind = "unit"; d.fixedId = d.uId; d.dropKind = "track";
+      } else { /* loose cable, anchored at this track jack */
+        d.fixedKind = "track"; d.fixedId = id; d.dropKind = "unit";
+      }
+    } else {
+      d.uId = id;
+      for (var i = TRACKS.length - 1; i >= 0; i--) {
+        if (patches[TRACKS[i].id].indexOf(id) >= 0) { d.tId = TRACKS[i].id; d.wasPatched = true; break; }
+      }
+      if (d.wasPatched) { d.fixedKind = "track"; d.fixedId = d.tId; d.dropKind = "unit"; }
+      else { d.fixedKind = "unit"; d.fixedId = id; d.dropKind = "track"; }
+    }
+    if (d.wasPatched) { /* the end is OUT — cable's in your hand */
+      patches[d.tId] = patches[d.tId].filter(function (x) { return x !== d.uId; });
+      delete bornMap[d.tId + "|" + d.uId];
+    }
+    var ci = 0; TRACKS.forEach(function (t) { ci += patches[t.id].length; });
+    d.color = CABLE_COLORS[ci % CABLE_COLORS.length];
+    renderSync();
+    d.path = document.createElementNS(SVGNS, "path");
+    d.path.setAttribute("stroke", d.color); d.path.setAttribute("stroke-width", "5");
+    d.path.setAttribute("fill", "none"); d.path.setAttribute("stroke-linecap", "round");
+    d.path.setAttribute("opacity", "0.95"); d.path.setAttribute("class", "drag-cable");
+    d.path.style.filter = "drop-shadow(0 4px 4px rgba(0,0,0,.6))";
+    d.plug = makePlug(d.color);
+    svg.appendChild(d.path); svg.appendChild(d.plug);
+    drag = d;
+    patchArea.classList.add("dragging");
+    jackEls[kind + ":" + id].classList.add("grabbed");
+    drawDrag(performance.now());
+    setStatus(d.wasPatched
+      ? "Cable in hand — drag the plug onto another " + (d.dropKind === "unit" ? "rack unit" : "track") + " jack, or let go in empty space to pull it out for good."
+      : "Cable in hand — drag the plug onto a " + (d.dropKind === "unit" ? "rack unit" : "track") + " jack and let go to plug it in.");
+    window.addEventListener("pointermove", dragMove, { passive: false });
+    window.addEventListener("pointerup", dragEnd);
+    window.addEventListener("pointercancel", dragEnd);
+  }
+  function dragMove(ev) {
+    if (!drag) return;
+    ev.preventDefault();
+    var pos = areaPos(ev);
+    drag.tx = pos.x; drag.ty = pos.y;
+    drag.target = nearestJack(drag.dropKind, pos, 38);
+    setDropHover();
+  }
+  function commitPatch(tId, uId) {
+    if (patches[tId].indexOf(uId) < 0) {
+      patches[tId].push(uId);
+      bornMap[tId + "|" + uId] = performance.now();
+    }
+  }
+  function dragEnd(ev) {
+    if (!drag) return;
+    var d = drag;
+    window.removeEventListener("pointermove", dragMove);
+    window.removeEventListener("pointerup", dragEnd);
+    window.removeEventListener("pointercancel", dragEnd);
+    var target = (ev && ev.clientX != null) ? nearestJack(d.dropKind, areaPos(ev), 38) : d.target;
+    if (d.path.parentNode) d.path.parentNode.removeChild(d.path);
+    if (d.plug.parentNode) d.plug.parentNode.removeChild(d.plug);
+    patchArea.classList.remove("dragging");
+    Object.keys(jackEls).forEach(function (k) { jackEls[k].classList.remove("grabbed", "drop-hover"); });
+    drag = null;
+    if (target) {
+      var backHome = d.wasPatched && target === d.origId && d.dropKind === d.origKind;
+      if (backHome) {
+        commitPatch(d.tId, d.uId);
+        setStatus("Plugged it right back in — " + d.uId + " on " + trackById(d.tId).name + ".");
+      } else if (d.dropKind === "unit") {
+        if (patches[d.tId].indexOf(target) >= 0) {
+          if (d.wasPatched) commitPatch(d.tId, d.uId);
+          setStatus(target + " is already in " + trackById(d.tId).name + "'s chain — left it like it was.");
+        } else {
+          commitPatch(d.tId, target);
+          setStatus(target + " plugged into " + trackById(d.tId).name + " — watch the plug seat. Rewire it any time: just grab the cable and drag.");
+        }
+      } else { /* dropKind === "track" */
+        if (patches[target].indexOf(d.uId) >= 0) {
+          if (d.wasPatched) commitPatch(d.tId, d.uId);
+          setStatus(d.uId + " is already on " + trackById(target).name + " — left it like it was.");
+        } else {
+          commitPatch(target, d.uId);
+          setStatus(d.uId + " plugged into " + trackById(target).name + " — watch the plug seat. Grab it and drag to move it.");
+        }
+      }
+    } else if (d.wasPatched) {
+      setStatus(d.uId + " pulled out of " + trackById(d.tId).name + ". Grab a jack and drag to patch it back in.");
+    } else {
+      setStatus("Cable dropped. Grab any jack, drag the plug where you want it, let go.");
+    }
+    renderSync();
   }
   $("#btn-clear-patch").addEventListener("click", function () {
     TRACKS.forEach(function (t) { patches[t.id] = []; });
-    sel = null; setStatus("All cables pulled. Clean bay — patch it back up your way.");
+    bornMap = {};
+    setStatus("All cables pulled. Clean bay — patch it back up your way.");
     renderSync();
   });
 
@@ -419,13 +607,18 @@
   tplSelect.addEventListener("change", function () {
     var name = tplSelect.value; if (!name) return;
     var tpl = TEMPLATES[name], t = trackById(tpl.track);
-    patches[tpl.track] = []; sel = null; renderSync();
-    setStatus("Patching in " + name + " on " + t.name + "… watch the cables land.");
+    patches[tpl.track].forEach(function (uId) { delete bornMap[tpl.track + "|" + uId]; });
+    patches[tpl.track] = []; renderSync();
+    setStatus("Patching in " + name + " on " + t.name + "… watch the cables fly in and seat.");
     statusTouched = true;
     tpl.units.forEach(function (uId, i) {
       setTimeout(function () {
-        if (patches[tpl.track].indexOf(uId) < 0) { patches[tpl.track].push(uId); renderSync(); }
-        if (i === tpl.units.length - 1) setStatus(name + " is patched in on " + t.name + ": " + tpl.units.join(" → ") + ". Rewire it any way you like.");
+        if (patches[tpl.track].indexOf(uId) < 0) {
+          patches[tpl.track].push(uId);
+          bornMap[tpl.track + "|" + uId] = performance.now(); /* born now = plug slides in + settles */
+          renderSync();
+        }
+        if (i === tpl.units.length - 1) setStatus(name + " is patched in on " + t.name + ": " + tpl.units.join(" → ") + ". Rewire it any way you like — grab a cable and drag.");
       }, 170 * (i + 1));
     });
     tplSelect.value = "";
@@ -455,7 +648,13 @@
       if (nd) nd.style.transform = "rotate(" + (-38 + needles[t.id] * 76) + "deg)";
     });
     if (currentScreen === "patch" && cables.length) {
-      cables.forEach(function (c) { c.path.setAttribute("d", cablePath(c, ts)); });
+      cables.forEach(function (c) { updateCableVisual(c, ts); });
+    }
+    if (drag) { /* spring physics: the held plug lags, swings and dangles */
+      drag.vx = (drag.vx + (drag.tx - drag.x) * 0.34) * 0.60;
+      drag.vy = (drag.vy + (drag.ty - drag.y) * 0.30 + 2.0) * 0.60;
+      drag.x += drag.vx; drag.y += drag.vy;
+      drawDrag(ts);
     }
     requestAnimationFrame(frame);
   }
