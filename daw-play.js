@@ -76,6 +76,11 @@
   }
   splash.addEventListener("click", endIntro);
   $("#btn-replay").addEventListener("click", runIntro);
+  var fsBtn = $("#btn-fs");
+  if (fsBtn) fsBtn.addEventListener("click", function () {
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); }
+  });
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { endIntro(); } else { runIntro(); }
 
   /* ---------------- screen tabs ---------------- */
