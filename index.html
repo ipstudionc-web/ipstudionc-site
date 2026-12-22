@@ -24,12 +24,12 @@ h1 .wow{background:linear-gradient(90deg,#ff2d2d,#c9a227,#3d6cff);-webkit-backgr
 .sub{font-size:clamp(16px,2.4vw,22px);opacity:.92;max-width:760px;margin:14px auto}
 .skullwrap{position:relative;width:min(740px,94vw);margin:0 auto;animation:bob 1.714s ease-in-out infinite}
 .skullwrap>img{width:100%;display:block;filter:drop-shadow(0 0 34px rgba(255,30,30,.35)) drop-shadow(0 0 54px rgba(40,90,255,.30))}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotateX(var(--tiltX,0deg)) rotateY(var(--tiltY,0deg))}50%{transform:translateY(-10px) rotateX(var(--tiltX,0deg)) rotateY(var(--tiltY,0deg))}}
 /* The Hub sits in the skull's open mouth - it IS the download button */
-.mouthhub{position:absolute;left:31.5%;top:50.4%;width:37%;display:block;text-decoration:none;border-radius:8px;overflow:hidden;border:2px solid #c9a227;background:#070709;box-shadow:0 0 22px rgba(255,30,30,.65),0 0 34px rgba(40,90,255,.55),inset 0 0 18px #000;transition:transform .18s,box-shadow .18s;animation:pulse 1.714s ease-in-out infinite}
+.mouthhub{transform:translateZ(58px);position:absolute;left:31.5%;top:50.4%;width:37%;display:block;text-decoration:none;border-radius:8px;overflow:hidden;border:2px solid #c9a227;background:#070709;box-shadow:0 0 22px rgba(255,30,30,.65),0 0 34px rgba(40,90,255,.55),inset 0 0 18px #000;transition:transform .18s,box-shadow .18s;animation:pulse 1.714s ease-in-out infinite}
 .mouthhub img{width:100%;display:block}
 .mouthhub span{display:block;background:linear-gradient(90deg,#8f0f0f,#101b4d);color:#fff;font-weight:900;letter-spacing:.07em;font-size:clamp(9px,1.9vw,15px);padding:.55em .2em;text-align:center;white-space:nowrap}
-.mouthhub:hover,.mouthhub:focus-visible{transform:scale(1.055);box-shadow:0 0 36px rgba(255,30,30,.95),0 0 54px rgba(40,90,255,.85);outline:2px solid #fff;outline-offset:2px}
+.mouthhub:hover,.mouthhub:focus-visible{transform:translateZ(76px) scale(1.055);box-shadow:0 0 36px rgba(255,30,30,.95),0 0 54px rgba(40,90,255,.85);outline:2px solid #fff;outline-offset:2px}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.14)}}
 @media (prefers-reduced-motion:reduce){.skullwrap,.mouthhub{animation:none}}
 .ctas{display:flex;justify-content:center;align-items:center;text-align:center;width:100%;margin:-40px auto 8px;position:relative;z-index:2}
@@ -56,6 +56,37 @@ footer{position:relative;text-align:center;padding:44px 5vw 60px;opacity:.85;lin
 .serial button{width:100%;margin-top:16px;padding:16px;border:1px solid #c9a227;border-radius:12px;background:linear-gradient(90deg,#8f0f0f,#101b4d);color:#fff;font-weight:900;letter-spacing:.08em;cursor:pointer;font-size:16px}
 #codeout{display:none;margin-top:16px;text-align:center}
 #codeval{font-size:clamp(18px,4.5vw,27px);font-weight:900;letter-spacing:.06em;color:#c9a227;word-break:break-all}
+
+/* === POP 3D (visual only — no layout/content changes) === */
+.hero{perspective:1300px;perspective-origin:50% 38%}
+.skullwrap{transform-style:preserve-3d}
+.skullwrap::before,.skullwrap::after{content:"";position:absolute;pointer-events:none}
+.skullwrap::before{inset:-6% -4%;z-index:-1;border-radius:50%;background:radial-gradient(42% 50% at 22% 42%,rgba(255,45,45,.34),transparent 70%),radial-gradient(42% 50% at 78% 42%,rgba(61,108,255,.36),transparent 70%);filter:blur(26px);transform:translateZ(-70px);animation:rimPulse 3.428s ease-in-out infinite}
+.skullwrap::after{left:12%;right:12%;bottom:-4.5%;height:9%;z-index:-1;border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.72),transparent 70%);animation:groundShadow 1.714s ease-in-out infinite}
+@keyframes rimPulse{0%,100%{opacity:.72}50%{opacity:1}}
+@keyframes groundShadow{0%,100%{transform:translateZ(-40px) scaleX(1);opacity:.85}50%{transform:translateZ(-40px) scaleX(.9);opacity:.58}}
+.skullwrap>img{animation:skullGlow 3.428s ease-in-out infinite}
+@keyframes skullGlow{0%,100%{filter:drop-shadow(-14px 0 30px rgba(255,30,30,.38)) drop-shadow(14px 0 34px rgba(40,90,255,.34)) drop-shadow(0 22px 30px rgba(0,0,0,.55))}50%{filter:drop-shadow(-19px 0 44px rgba(255,30,30,.56)) drop-shadow(19px 0 50px rgba(40,90,255,.5)) drop-shadow(0 26px 34px rgba(0,0,0,.6))}}
+h1{filter:drop-shadow(2px 2px 0 rgba(0,0,0,.85)) drop-shadow(5px 5px 0 rgba(255,45,45,.22)) drop-shadow(-5px 5px 0 rgba(61,108,255,.22)) drop-shadow(0 20px 26px rgba(0,0,0,.55))}
+h2{filter:drop-shadow(2px 2px 0 rgba(0,0,0,.8)) drop-shadow(0 12px 20px rgba(0,0,0,.5))}
+.btn{position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease;box-shadow:0 10px 22px rgba(0,0,0,.5)}
+.btn.big{box-shadow:0 14px 30px rgba(0,0,0,.55),0 0 30px rgba(255,30,30,.5),0 0 44px rgba(40,90,255,.4)}
+.btn:hover{transform:translateY(-3px) scale(1.045);box-shadow:0 20px 36px rgba(0,0,0,.6),0 0 38px rgba(255,30,30,.55),0 0 52px rgba(40,90,255,.45)}
+.btn::after{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-18deg);transition:left .5s ease;pointer-events:none}
+.btn:hover::after{left:130%}
+.card,.p{transition:transform .22s ease,box-shadow .22s ease}
+.card:hover{transform:translateY(-7px) scale(1.02);box-shadow:0 24px 40px rgba(0,0,0,.6),0 0 26px rgba(201,162,39,.22)}
+.p:hover{transform:translateY(-7px) scale(1.025);box-shadow:0 24px 40px rgba(0,0,0,.62),0 0 26px rgba(40,90,255,.28)}
+.p img{transition:transform .3s ease}
+.p:hover img{transform:scale(1.05)}
+.rack{transition:transform .25s ease,box-shadow .25s ease}
+.rack:hover{transform:scale(1.012);box-shadow:0 26px 50px rgba(0,0,0,.6),0 0 54px rgba(40,90,255,.4)}
+.serial{box-shadow:0 22px 44px rgba(0,0,0,.55),0 0 30px rgba(201,162,39,.16)}
+.serial button{transition:transform .18s ease,box-shadow .18s ease}
+.serial button:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 14px 28px rgba(0,0,0,.55),0 0 30px rgba(255,30,30,.5)}
+.pop{opacity:0;transform:translateY(38px) scale(.965);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.8,.25,1)}
+.pop.inview{opacity:1;transform:translateY(0) scale(1)}
+@media (prefers-reduced-motion:reduce){.skullwrap::before,.skullwrap::after,.skullwrap>img{animation:none}.pop{opacity:1;transform:none;transition:none}}
 </style></head><body><div class="glow"></div>
 <header><b><span class="r">IP</span> <span class="b">STUDIO</span></b>
 <nav><a href="#plugins">PLUGINS</a><a href="#download">DOWNLOAD</a><a href="https://ip-studio-unlock.ipstudionc.workers.dev">UNLOCK</a><a href="/studio.html">STUDIO</a><a href="/beats.html">BEATS</a><a href="/live.html">LIVE</a><a href="/booking.html">BOOKING</a><a href="/contact.html">CONTACT</a><a href="https://discord.gg/vAsgdg83cz">DISCORD</a></nav></header>
@@ -118,4 +149,25 @@ Tape is behavioural (no hiss), chamber/plate are algorithmic — not a sampled r
 <b>IP STUDIO NC</b> · Mr. IMPOSSABLE · Goldsboro, NC<br>
 <a href="mailto:ipstudionc@gmail.com">ipstudionc@gmail.com</a> · @ipstudio_nc<br>
 <span style="font-size:13px">Founding codes are private and one per person. If you see one posted in public, it isn't from us.</span></footer>
+
+<script>
+/* POP 3D: skull cursor-tilt + scroll entrance (visual only) */
+(function(){
+var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var wrap=document.querySelector('.skullwrap');
+if(wrap&&!reduce&&window.matchMedia('(hover: hover) and (pointer: fine)').matches){
+ var tx=0,ty=0,cx=0,cy=0,raf=null;
+ function loop(){cx+=(tx-cx)*.09;cy+=(ty-cy)*.09;wrap.style.setProperty('--tiltY',cy.toFixed(2)+'deg');wrap.style.setProperty('--tiltX',cx.toFixed(2)+'deg');if(Math.abs(tx-cx)>.01||Math.abs(ty-cy)>.01){raf=requestAnimationFrame(loop)}else{raf=null}}
+ function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+ var hero=document.querySelector('.hero');
+ hero.addEventListener('mousemove',function(e){var r=hero.getBoundingClientRect();var px=(e.clientX-r.left)/r.width-.5;var py=(e.clientY-r.top)/r.height-.5;ty=px*13;tx=-py*9;kick()});
+ hero.addEventListener('mouseleave',function(){tx=0;ty=0;kick()});
+}
+if('IntersectionObserver' in window&&!reduce){
+ var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('inview');io.unobserve(en.target)}})},{threshold:.12});
+ document.querySelectorAll('section,.rack,.serial').forEach(function(el){el.classList.add('pop');io.observe(el)});
+}
+})();
+</script>
+<script src="/store.js"></script>
 </body></html>

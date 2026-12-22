@@ -9,4 +9,14 @@
 <div class="socials"><a href="https://www.instagram.com/ipstudio_nc/">Instagram</a><a href="https://www.tiktok.com/@ipstudionc">TikTok</a><a href="https://www.youtube.com/@ipstudionc">YouTube</a><a href="https://www.twitch.tv/ipstudionc">Twitch</a><a href="https://kick.com/mrnonstop919">Kick</a><a href="https://www.facebook.com/isiah.veazy.2025/">Facebook</a><a href="https://discord.gg/vAsgdg83cz">Discord</a></div>
 <div class="socials" style="margin-top:6px"><a href="/about.html">About</a><a href="/testimonials.html">Testimonials</a><a href="/licensing.html">Licensing</a><a href="/free-beats.html">Free Beats</a><a href="/discover.html">Discover</a><a href="/radio.html">Radio</a><a href="/producers.html">Producers</a><a href="/roster.html">Roster</a><a href="/calendar.html">Calendar</a><a href="/cart.html">Cart</a><a href="https://pro-music-blueprint.base44.app/">Pro Music Blueprint (the book)</a></div>
 </div></footer>
+
+<script>
+/* POP 3D: scroll entrance (visual only) */
+(function(){
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('inview');io.unobserve(en.target)}})},{threshold:.1});
+document.querySelectorAll('section,.hero,.card,.step').forEach(function(el){el.classList.add('pop');io.observe(el)});
+})();
+</script>
+<script src="/store.js"></script>
 </body></html>

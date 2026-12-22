@@ -8,9 +8,10 @@
 
 <section><div class="wrap">
 <h2>Book a session</h2>
-<p class="sub">Fill this in and it opens an email to the studio with your booking ready to send. Sessions 10 AM – 8 PM; midweek bookings 20% off.</p>
+<p class="sub">Fill this in to book. Bookings are secured with a 50% deposit — pay it online at checkout, or send the booking by email and we will sort the deposit with you. Sessions 10 AM – 8 PM; midweek bookings 20% off.</p>
 <form id="book">
 <label>Your name<input required id="f-name"></label>
+<label>Email<input required type="email" id="f-email"></label>
 <label>Service<select id="f-service">
 <option>Recording — $20/hr</option><option>Mixing — $125/song</option><option>Mastering — $50/song</option>
 <option>Mix + Master</option><option>Custom Beat — from $250</option><option>Beat Lease — $30</option>
@@ -19,15 +20,21 @@
 <label>Preferred date<input type="date" id="f-date"></label>
 <label>Preferred time<input type="time" id="f-time"></label>
 <label>Anything we should know<textarea id="f-notes" rows="4"></textarea></label>
-<button class="btn" type="submit">Send booking by email</button>
+<button class="btn" type="submit">Continue — Book &amp; Pay 50% Deposit</button>
+<p id="book-msg"></p>
 </form>
 <p class="sub" style="margin-top:16px">Prefer DM? Instagram <a href="https://www.instagram.com/ipstudio_nc/">@ipstudio_nc</a> — DM "MIX" for a free 30-second test mix.</p>
 </div></section>
-<script>
-document.getElementById('book').addEventListener('submit',function(e){e.preventDefault();
-var v=function(id){return document.getElementById(id).value||''};
-var body='Name: '+v('f-name')+'\nService: '+v('f-service')+'\nDate: '+v('f-date')+'\nTime: '+v('f-time')+'\n\n'+v('f-notes');
-location.href='mailto:ipstudionc@gmail.com?subject='+encodeURIComponent('Booking — '+v('f-service'))+'&body='+encodeURIComponent(body);});
-</script>
+
 <footer><div class="wrap"><b style="color:var(--txt)">IP STUDIO NC</b> · Goldsboro, NC · <a href="mailto:ipstudionc@gmail.com">ipstudionc@gmail.com</a></div></footer>
+
+<script>
+/* POP 3D: scroll entrance (visual only) */
+(function(){
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('inview');io.unobserve(en.target)}})},{threshold:.1});
+document.querySelectorAll('section,.hero,.card,.step').forEach(function(el){el.classList.add('pop');io.observe(el)});
+})();
+</script>
+<script src="/store.js"></script>
 </body></html>
