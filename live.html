@@ -21,4 +21,14 @@
 <p class="note" style="margin-top:20px">Between lives, pull up in the <a href="https://discord.gg/vAsgdg83cz">IP Studio Hub Discord</a> — download help, showcase, and live announcements. More music on <a href="https://www.youtube.com/@ipstudionc">YouTube @ipstudionc</a>.</p>
 </div></section>
 <footer><div class="wrap"><b style="color:var(--txt)">IP STUDIO NC</b> · Goldsboro, NC · <a href="mailto:ipstudionc@gmail.com">ipstudionc@gmail.com</a> · <a href="https://discord.gg/vAsgdg83cz">Discord</a></div></footer>
+
+<script>
+/* POP 3D: scroll entrance (visual only) */
+(function(){
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('inview');io.unobserve(en.target)}})},{threshold:.1});
+document.querySelectorAll('section,.hero,.card,.step').forEach(function(el){el.classList.add('pop');io.observe(el)});
+})();
+</script>
+<script src="/store.js"></script>
 </body></html>
