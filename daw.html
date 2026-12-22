@@ -1,11 +1,64 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.twitch.tv https://www.twitch.tv; connect-src 'self' https://ip-studio-unlock.ipstudionc.workers.dev https://ipstudionc-api.ipstudionc.workers.dev; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self' https://ip-studio-unlock.ipstudionc.workers.dev mailto:"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Studio — Browser DAW | IP Studio NC</title>
-<meta name="description" content="Make a beat in the Studio: a full browser-based DAW. Free, no signup."><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"></head><body>
+<title>IP Studio DAW — Record, Mix, Export | IP Studio NC</title>
+<meta name="description" content="IP Studio DAW: record vocals, import beats, mix through IP-style chains and export a WAV — right in your browser, on phone or computer."><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/daw-app.css"></head><body>
 <header><div class="nav"><a class="brand" href="/">IP STUDIO <span>NC</span></a><nav>
 <a href="/">Hub</a><a href="/plugins.html">Plugins</a><a href="/studio.html">Studio</a><a href="/beats.html">Beats</a><a href="/songs.html">Songs</a><a href="/packs.html">Packs</a><a href="/presets.html">Presets</a><a href="/services.html">Services</a><a href="/mix-master.html">Mix &amp; Master</a><a href="/membership.html">Membership</a><a href="/live.html">Live</a><a href="/about.html">About</a><a href="/contact.html">Contact</a>
 </nav><a class="btn" href="/booking.html">Book Studio</a></div></header>
-<div class="hero"><div class="wrap"><div class="kicker">Free · No Signup</div><h1>Make a Beat in the Studio</h1><p>A full browser-based DAW — generate beats from a prompt, record vocals, import loops, and mix through a pro effects rack with EQ, glue compression, reverb, delay, and a mastering limiter. Export your session as a WAV.</p></div></div><section><div class="wrap"><p class="sub">The browser DAW is being rebuilt in Phase 2. The pro version of the rack lives in the free <a href="/plugins.html">IP Hub plugins + Live Pro</a> — download them and run the real thing in your own DAW today.</p></div></section>
+
+<div class="hero daw-hero"><div class="wrap"><div class="kicker">IP Studio NC · Browser Studio</div><h1>IP Studio DAW</h1><p>Record vocals, import beats and loops, mix through IP-style chains, and export your song as a WAV — right in your browser, on your phone or your computer. No install, nothing to download.</p></div></div>
+
+<div class="daw-wrap">
+<div class="daw-shell" id="daw-app">
+  <div class="daw-brandrow"><div class="daw-skull">💀</div><div><h2>IP STUDIO DAW</h2><div class="tag">Multitrack recording &amp; mixing — the IP way.</div></div><span id="save-state"></span></div>
+
+  <div class="transport">
+    <button class="tport-btn play" id="btn-play" type="button">▶ Play</button>
+    <button class="tport-btn" id="btn-stop" type="button">■ Stop</button>
+    <button class="tport-btn rec" id="btn-rec" type="button">● Rec</button>
+    <button class="tport-btn" id="btn-loop" type="button">Loop</button>
+    <div id="time-display">0:00.0 / 0:00.0</div>
+    <div class="tport-field"><label for="proj-name">SESSION</label><input id="proj-name" value="Untitled Session" maxlength="60"></div>
+    <div class="tport-field"><label for="bpm">TEMPO</label><input id="bpm" type="number" min="40" max="240" value="100"></div>
+    <div class="masterbox"><label for="master-vol">MASTER</label><div id="master-meter"><div id="master-meter-fill"></div></div><input id="master-vol" type="range" min="0" max="100" value="90" aria-label="Master volume"></div>
+  </div>
+
+  <div class="daw-actions">
+    <button class="tport-btn" id="btn-add-track" type="button">+ Track</button>
+    <button class="tport-btn" id="btn-import" type="button">Import Audio</button>
+    <button class="tport-btn" id="btn-demo" type="button">Demo Beat</button>
+    <button class="tport-btn gold" id="btn-export" type="button">Export WAV</button>
+    <button class="tport-btn" id="btn-new" type="button">New Session</button>
+    <label class="mini" style="margin-left:auto"><input type="checkbox" id="mon-toggle"> Mic monitor (headphones!)</label>
+    <label class="mini">Zoom <input id="zoom" type="range" min="12" max="120" value="46"></label>
+    <input id="file-input" type="file" accept="audio/*" multiple hidden>
+  </div>
+
+  <div id="tl-scroll"><div id="tl-inner">
+    <div id="ruler"></div>
+    <div id="tracks"></div>
+    <div id="tl-empty">No tracks yet — add a track, import a beat, or hit <b>Demo Beat</b> to hear the engine.</div>
+    <div id="playhead"></div>
+  </div></div>
+
+  <h3 style="margin-top:18px;font-size:16px;letter-spacing:.05em">IP CHAIN — TRACK FX</h3>
+  <div id="fx-panel"><p class="sub">Select a track to open its IP chain.</p></div>
+  <p class="fx-note" style="color:var(--mut);font-size:13px;margin-top:10px">Tip: arm a track with ●, press Rec, and sing over the beat — other tracks play while you record. Drag clips to move them, drag their edges to trim. Spacebar plays/stops. Sessions save on this device automatically.</p>
+</div>
+
+<div class="daw-info">
+  <div class="card"><h3>Built on the IP sound</h3><p>Every track runs an IP-style chain — 3-band EQ, compression, space, echo and de-ess — with starting points for Vocals, Drums and Instruments, modeled on the <a href="/plugins.html">IP Hub suite</a>. The full plugins still live in your DAW; these are their browser-born little brothers.</p></div>
+  <div class="card"><h3>The full DAW is a store product</h3><p>IP Studio DAW grows into a paid product sold right here in the IP Studio NC store — cloud sessions, collaboration and IP-Tune are on the Phase 2 list. Online checkout opens when payments go live in the store. Want launch word and first pricing? Join the list below — no fake checkout, just the list.</p></div>
+  <div class="card"><h3>Phase 1, straight up</h3><p>What works today: multitrack import &amp; mic recording, drag/trim clips, per-track volume/pan/mute/solo, the IP chain on every track, loop playback, WAV mixdown export, and sessions saved on this device. Mic recording needs a secure (https) page and mic permission. Pitch/tune is Phase 2.</p></div>
+</div>
+
+<div class="daw-leadbox"><b>GET FIRST WORD — IP STUDIO DAW</b>
+<form id="daw-lead-form"><input id="daw-lead-email" type="email" required placeholder="Email" autocomplete="email">
+<input id="daw-lead-phone" type="tel" placeholder="Phone (for text offers)" autocomplete="tel">
+<label class="lead-consent"><input id="daw-lead-check" type="checkbox"> Text/email me offers from IP Studio NC</label>
+<button type="submit">JOIN THE LIST</button><p id="daw-lead-msg"></p></form></div>
+</div>
+
 <footer><div class="wrap"><b style="color:var(--txt)">IP STUDIO NC</b> · Goldsboro, NC · <a href="mailto:ipstudionc@gmail.com">ipstudionc@gmail.com</a>
 <div class="socials"><a href="https://www.instagram.com/ipstudio_nc/">Instagram</a><a href="https://www.tiktok.com/@ipstudionc">TikTok</a><a href="https://www.youtube.com/@ipstudionc">YouTube</a><a href="https://www.twitch.tv/ipstudionc">Twitch</a><a href="https://kick.com/mrnonstop919">Kick</a><a href="https://www.facebook.com/isiah.veazy.2025/">Facebook</a><a href="https://discord.gg/vAsgdg83cz">Discord</a></div>
 <div class="socials" style="margin-top:6px"><a href="/about.html">About</a><a href="/testimonials.html">Testimonials</a><a href="/licensing.html">Licensing</a><a href="/free-beats.html">Free Beats</a><a href="/discover.html">Discover</a><a href="/radio.html">Radio</a><a href="/producers.html">Producers</a><a href="/roster.html">Roster</a><a href="/calendar.html">Calendar</a><a href="/cart.html">Cart</a><a href="https://pro-music-blueprint.base44.app/">Pro Music Blueprint (the book)</a></div>
@@ -25,13 +78,6 @@
 <button type="submit">SIGN ME UP</button><p class="lead-msg"></p></form></div>
 </footer>
 
-<script>
-/* POP 3D: scroll entrance (visual only) */
-(function(){
-if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
-var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('inview');io.unobserve(en.target)}})},{threshold:.1});
-document.querySelectorAll('section,.hero,.card,.step').forEach(function(el){el.classList.add('pop');io.observe(el)});
-})();
-</script>
 <script src="/store.js"></script>
+<script src="/daw-app.js"></script>
 </body></html>
