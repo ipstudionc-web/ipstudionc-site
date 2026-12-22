@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.twitch.tv https://www.twitch.tv; connect-src 'self' https://ip-studio-unlock.ipstudionc.workers.dev https://ipstudionc-api.ipstudionc.workers.dev; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self' https://ip-studio-unlock.ipstudionc.workers.dev mailto:"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Book a Session | IP Studio NC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css"></head><body>
@@ -8,25 +9,73 @@
 
 <section><div class="wrap">
 <h2>Book a session</h2>
-<p class="sub">Fill this in to book. Bookings are secured with a 50% deposit — pay it online at checkout, or send the booking by email and we will sort the deposit with you. Sessions 10 AM – 8 PM; midweek bookings 20% off.</p>
+<p class="sub">Studio hours: <b>10 AM – 8 PM, every day</b>. Pick a date and a start time below — every slot shown fits inside studio hours. <b>Tuesday–Thursday bookings are 20% off.</b></p>
+<p class="sub">Straight talk: this sends a <b>booking request — it is not a confirmed booking</b> until we email you back. A <b>50% deposit</b> secures your slot. Online deposit payment opens as soon as our payment system finishes setup; until then your request goes straight to <a href="mailto:ipstudionc@gmail.com">ipstudionc@gmail.com</a> and we confirm your time and sort the deposit with you by email. No deposit is charged by this form today.</p>
 <form id="book">
 <label>Your name<input required id="f-name"></label>
 <label>Email<input required type="email" id="f-email"></label>
+<label>Phone<input type="tel" id="f-phone" autocomplete="tel"></label>
 <label>Service<select id="f-service">
 <option>Recording — $20/hr</option><option>Mixing — $125/song</option><option>Mastering — $50/song</option>
 <option>Mix + Master</option><option>Custom Beat — from $250</option><option>Beat Lease — $30</option>
 <option>Podcast — $60/hr</option><option>Photography — $200+</option><option>Membership</option>
 </select></label>
-<label>Preferred date<input type="date" id="f-date"></label>
-<label>Preferred time<input type="time" id="f-time"></label>
+<label>Date<input type="date" id="f-date" required></label>
+<label>Session length (hourly services)<select id="f-dur">
+<option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option>
+</select></label>
+<label>Start time<select id="f-time" required></select></label>
+<p class="sub" id="slot-note" style="margin:4px 0 10px">Open 10 AM – 8 PM. Last start time leaves room to finish by 8 PM.</p>
 <label>Anything we should know<textarea id="f-notes" rows="4"></textarea></label>
-<button class="btn" type="submit">Continue — Book &amp; Pay 50% Deposit</button>
+<label style="display:block;margin:10px 0"><input type="checkbox" id="f-consent" style="width:auto;margin-right:8px">Text/email me offers from IP Studio NC</label>
+<button class="btn" type="submit">Request This Time</button>
 <p id="book-msg"></p>
 </form>
+<script>
+/* Booking availability: studio hours 10 AM - 8 PM, hourly start slots,
+   session must end by 8 PM, Tue-Thu midweek 20% off note. */
+(function(){
+var dateEl=document.getElementById('f-date'),slotEl=document.getElementById('f-time'),
+    durEl=document.getElementById('f-dur'),note=document.getElementById('slot-note');
+function pad(n){return (n<10?'0':'')+n}
+function localISO(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+var now=new Date(); dateEl.min=localISO(now);
+var max=new Date(now.getTime()+60*864e5); dateEl.max=localISO(max);
+function fmt(h){var ap=h>=12?'PM':'AM',hh=h%12;if(hh===0)hh=12;return hh+':00 '+ap}
+function build(){
+  var dur=parseInt(durEl.value,10)||1, last=20-dur, cur=slotEl.value;
+  slotEl.innerHTML='';
+  for(var h=10;h<=last;h++){var o=document.createElement('option');o.value=fmt(h);o.textContent=fmt(h)+' – '+fmt(h+dur);slotEl.appendChild(o);}
+  if(cur&&[].some.call(slotEl.options,function(o){return o.value===cur}))slotEl.value=cur;
+  if(dateEl.value){
+    var d=new Date(dateEl.value+'T12:00:00'),dow=d.getDay(),
+        dayName=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dow];
+    note.textContent=(dow>=2&&dow<=4)
+      ? dayName+' — midweek special: 20% off this booking. Open 10 AM – 8 PM.'
+      : dayName+' — open 10 AM – 8 PM. (Tue–Thu bookings are 20% off.)';
+  }
+}
+dateEl.addEventListener('change',build); durEl.addEventListener('change',build); build();
+})();
+</script>
 <p class="sub" style="margin-top:16px">Prefer DM? Instagram <a href="https://www.instagram.com/ipstudio_nc/">@ipstudio_nc</a> — DM "MIX" for a free 30-second test mix.</p>
 </div></section>
 
-<footer><div class="wrap"><b style="color:var(--txt)">IP STUDIO NC</b> · Goldsboro, NC · <a href="mailto:ipstudionc@gmail.com">ipstudionc@gmail.com</a></div></footer>
+<footer><div class="wrap"><b style="color:var(--txt)">IP STUDIO NC</b> · Goldsboro, NC · <a href="mailto:ipstudionc@gmail.com">ipstudionc@gmail.com</a></div><style>
+.leadbox{max-width:620px;margin:18px auto 4px;background:linear-gradient(180deg,#14141c,#0a0a10);border:1px solid #c9a227;border-radius:14px;padding:16px;text-align:left}
+.leadbox b{letter-spacing:.08em;color:#f2ead9}
+.leadbox form{margin-top:10px}
+.leadbox input[type=email],.leadbox input[type=tel]{width:100%;box-sizing:border-box;padding:11px;margin:0 0 8px;border-radius:9px;border:1px solid #444;background:#070709;color:#fff;font-size:15px}
+.leadbox .lead-consent{display:block;font-size:13px;color:#cfd3e4;margin:2px 0 10px}
+.leadbox button{padding:11px 18px;border:1px solid #c9a227;border-radius:10px;background:linear-gradient(90deg,#8f0f0f,#101b4d);color:#fff;font-weight:800;letter-spacing:.06em;cursor:pointer}
+.leadbox .lead-msg{font-size:13px;color:#9aa0b8;margin:8px 0 0}
+</style>
+<div class="leadbox"><b>GET IP STUDIO NC OFFERS &amp; DROPS</b>
+<form class="lead-form"><input class="lead-email" type="email" required placeholder="Email" autocomplete="email">
+<input class="lead-phone" type="tel" placeholder="Phone (for text offers)" autocomplete="tel">
+<label class="lead-consent"><input class="lead-check" type="checkbox"> Text/email me offers from IP Studio NC</label>
+<button type="submit">SIGN ME UP</button><p class="lead-msg"></p></form></div>
+</footer>
 
 <script>
 /* POP 3D: scroll entrance (visual only) */

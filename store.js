@@ -5,6 +5,11 @@
 (function(){
 'use strict';
 var API = window.IP_API_BASE || 'https://ipstudionc-api.ipstudionc.workers.dev';
+var LEADS = 'https://ip-studio-unlock.ipstudionc.workers.dev';
+function postLead(payload){
+  return fetch(LEADS + '/api/lead', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
+    .then(function(r){ return r.json().then(function(d){ return {status: r.status, data: d}; }); });
+}
 var KEY = 'ipnc_cart';
 function money(c){ return '$' + (c/100).toFixed(2).replace(/\.00$/, ''); }
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
@@ -113,20 +118,42 @@ document.addEventListener('DOMContentLoaded', function(){
   if (co) co.addEventListener('click', function(){
     checkout(load(), (document.getElementById('cart-email') || {}).value || '', document.getElementById('checkout-msg'));
   });
-  // Booking form: online 50% deposit when Stripe is on, email fallback until then.
+  // Lead capture: footer signup forms on every page (explicit consent only).
+  document.querySelectorAll('form.lead-form').forEach(function(f){
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var em = f.querySelector('.lead-email').value || '';
+      var ph = f.querySelector('.lead-phone').value || '';
+      var ck = f.querySelector('.lead-check').checked;
+      var m = f.querySelector('.lead-msg');
+      if (!ck){ if (m) m.textContent = 'Check the box to opt in — no check, no blasts.'; return; }
+      if (m) m.textContent = 'Signing you up…';
+      postLead({email: em, phone: ph, consent: true, source: 'footer'})
+        .then(function(out){ if (m) m.textContent = (out.data && (out.data.message || out.data.error)) || 'Done.'; if (out.status === 200) f.reset(); })
+        .catch(function(){ if (m) m.textContent = 'Could not reach the list — email ipstudionc@gmail.com to join.'; });
+    });
+  });
+  // Booking form: REQUEST captured + emailed to the studio. Online 50% deposit
+  // when Stripe is on; honest request-by-email until then (no fake confirmation).
   var form = document.getElementById('book');
   if (form) form.addEventListener('submit', async function(e){
     e.preventDefault();
     var v = function(id){ var el = document.getElementById(id); return el ? el.value || '' : ''; };
     var msg = document.getElementById('book-msg');
-    var payload = {name: v('f-name'), email: v('f-email'), service: v('f-service'), date: v('f-date'), time: v('f-time'), notes: v('f-notes')};
-    if (msg) msg.textContent = 'Checking online booking…';
+    var consentEl = document.getElementById('f-consent');
+    var payload = {name: v('f-name'), email: v('f-email'), phone: v('f-phone'), service: v('f-service'),
+      date: v('f-date'), time: v('f-time'), duration_hours: v('f-dur'), notes: v('f-notes'),
+      marketing_consent: !!(consentEl && consentEl.checked)};
+    if (payload.marketing_consent){
+      try { await postLead({name: payload.name, email: payload.email, phone: payload.phone, consent: true, source: 'booking'}); } catch(err){}
+    }
+    if (msg) msg.textContent = 'Sending your booking request…';
     var out = null;
     try { out = await post('/api/bookings', payload); } catch(err){}
     if (out && out.data && out.data.url){ location.href = out.data.url; return; }
-    if (msg) msg.textContent = 'Online deposit payment is not open yet — sending your booking by email instead.';
-    var body = 'Name: ' + payload.name + '\nEmail: ' + payload.email + '\nService: ' + payload.service + '\nDate: ' + payload.date + '\nTime: ' + payload.time + '\n\n' + payload.notes;
-    location.href = 'mailto:ipstudionc@gmail.com?subject=' + encodeURIComponent('Booking — ' + payload.service) + '&body=' + encodeURIComponent(body);
+    if (msg) msg.textContent = 'Online deposit payment is not open yet — sending your booking REQUEST by email instead. It is not confirmed until we email you back; the 50% deposit is sorted then.';
+    var body = 'BOOKING REQUEST (not confirmed until the studio replies)\nName: ' + payload.name + '\nEmail: ' + payload.email + '\nPhone: ' + payload.phone + '\nService: ' + payload.service + '\nDate: ' + payload.date + '\nStart: ' + payload.time + '\nLength: ' + payload.duration_hours + ' hr\nMarketing consent: ' + (payload.marketing_consent ? 'yes' : 'no') + '\n\n' + payload.notes;
+    location.href = 'mailto:ipstudionc@gmail.com?subject=' + encodeURIComponent('Booking request — ' + payload.service) + '&body=' + encodeURIComponent(body);
   });
   // Checkout status page: ?ok=1&session_id=… -> show paid downloads.
   var dl = document.getElementById('download-list');
