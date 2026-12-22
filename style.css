@@ -64,3 +64,38 @@ h2{text-shadow:2px 2px 0 rgba(0,0,0,.5),0 12px 22px rgba(0,0,0,.45)}
 table .buy{font-size:13px;padding:8px 13px}
 #checkout-msg,#book-msg{color:var(--mut);font-size:14px;margin-top:14px}
 #checkout-msg a,#book-msg a{font-weight:700}
+
+/* === RESPONSIVE — phones & small tablets (desktop layout untouched) === */
+@media (max-width:900px){
+.nav{gap:10px 14px;padding:12px 16px}
+.nav nav{gap:6px 14px}
+section{padding:40px 0}
+.hero{padding:52px 0 40px}
+}
+@media (max-width:560px){
+header{position:static}
+.wrap{padding:0 16px}
+.nav{padding:10px 16px;gap:8px 12px}
+.brand{font-size:18px}
+.nav nav{margin-left:0;gap:2px 6px}
+.nav nav a{display:inline-flex;align-items:center;min-height:44px;padding:6px 8px}
+.nav .btn{min-height:44px}
+h2{font-size:25px}
+.hero{padding:38px 0 30px}
+.hero p{font-size:16px}
+section{padding:34px 0}
+form{max-width:100%}
+form label{display:block}
+form input:not([type=checkbox]):not([type=radio]),form select,form textarea{width:100%;font-size:16px;min-height:44px}
+form textarea{min-height:96px}
+input,select,textarea{font-size:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.card .buy,table .buy{min-height:44px;display:inline-flex;align-items:center}
+#cart-items .card{flex-wrap:wrap;row-gap:8px}
+#cart-items .card .btn{padding:10px 14px;min-height:44px}
+#ip-toast{max-width:92vw}
+body .leadbox input[type=email],body .leadbox input[type=tel]{font-size:16px;min-height:44px}
+.leadbox button{min-height:44px}
+footer .socials a{display:inline-flex;align-items:center;min-height:40px;padding:4px 2px}
+td,th{font-size:14px;padding:9px 6px}
+}
