@@ -202,5 +202,5 @@ if('IntersectionObserver' in window&&!reduce){
 })();
 </script>
 <script src="/store.js"></script>
-<script>(function(){try{if(sessionStorage.getItem('ipVisitCounted'))return;sessionStorage.setItem('ipVisitCounted','1');fetch('https://ip-visits.ipstudionc.workers.dev/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:location.pathname,referrer:document.referrer||''}),keepalive:true}).catch(function(){});}catch(e){}})();</script>
+<script>(function(){try{if(sessionStorage.getItem('ipVisitCounted'))return;sessionStorage.setItem('ipVisitCounted','1');var i=new Image();i.src='https://ip-visits.ipstudionc.workers.dev/visit?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(document.referrer||'');}catch(e){}})();</script>
 </body></html>
